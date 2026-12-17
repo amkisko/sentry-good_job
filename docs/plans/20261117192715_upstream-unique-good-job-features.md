@@ -109,12 +109,12 @@ Optional follow-up comment on #3200 or a new tracking issue: remaining gaps afte
 
 ## Sequence
 
-1. Absorb latest sentry-ruby / sentry-rails in this gem (Step 0). No deprecation.
-2. #2750 slugs (already open; rebase as needed). Can run in parallel with Step 0.
-3. IGNORE PR upstream (after or beside Step 0; separate from #2750).
-4. Context issue upstream, then PR after maintainer signal.
-5. Wait for Rubygems release that includes #3200.
-6. Only then: deprecate `sentry-good_job` with migration notes (config, slugs, dual-enable warning), then retire after the migration window.
+1. Absorb latest sentry-ruby / sentry-rails in this gem (Step 0). Done as 7.2.0 (sentry 7.3 absorb).
+2. #2750 slugs - merged 2026-12-07 (closes #3215).
+3. IGNORE - merged as #3281 (closes #3216).
+4. Context/metadata - merged as #3284 (closes #3217).
+5. Wait for Rubygems release that includes #3281 and #3284 (post-7.3.0). Cron #3200 already in 7.3.0.
+6. Deprecate `sentry-good_job` with migration notes (config, context key, slugs, dual-enable warning), then retire after the migration window. Draft README + CHANGELOG Unreleased on `patch/deprecation-draft-official-good-job`; cut only after step 5 publishes.
 
 ## Opened upstream issues
 

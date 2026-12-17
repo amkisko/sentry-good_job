@@ -6,49 +6,42 @@
 
 ## Decisions
 
-- Treat getsentry/sentry-ruby `Sentry::Rails::GoodJobCron` (`:good_job_cron` patch, PR #3200, merged 2026-11-16, not in released 7.2.0) as the intended long-term cron path for Good Job 4+.
-- Treat sentry-rails ActiveJob / job-extension path (including GoodJob adapter coverage from PR #3199) as the intended path for exception capture, tracing, and queue spans. Do not keep a parallel gem for those.
-- Remaining durable value in this gem is narrow: concurrency/throttle `IGNORE_DEFAULT`, nested `good_job` error context (`labels`, legacy `concurrency_key`). Do not keep publishing the whole gem only for those unless they are upstreamed into sentry-rails first.
-- Temporary bridge value until #3200 ships on Rubygems: cron on released `sentry-rails` 7.2.0, and declared `good_job` 3.x support (official cron requires 4+).
-- First keep publishing this gem and absorb latest sentry-ruby / sentry-rails (including post-7.2.0 master API shifts). No deprecation in that step.
-- Plan to deprecate and eventually retire `sentry-good_job` only after that absorb work and after an official sentry-rails release that includes `#3200`, with a migration note for config and monitor slugs.
-- Do not recommend running `:good_job` (this gem) and `:good_job_cron` (official) together without an explicit dual-run audit.
+- Official sentry-rails is the long-term path for Good Job: ActiveJob reporting/tracing, `:good_job_cron`, concurrency/throttle IGNORE, and labels/concurrency metadata.
+- As of 2026-12-17, upstream `master` has feature parity with this gem's durable gaps. Do not keep publishing `sentry-good_job` for those gaps.
+- Deprecate and retire this gem after the next published sentry-rails that includes #3281 and #3284 (post-7.3.0). Until that Rubygems cut, this gem remains a bridge for hosts already on it.
+- Do not run this gem's `:good_job` patch together with official `:good_job_cron` without an explicit dual-run audit.
+- Residual differences (context key name, queues gate, cron activation model, good_job 3.x) are not enough to keep a parallel gem.
+- Custom `amkisko` forks of sentry-ruby are deleted (2026-12-17). Further SDK work goes only through getsentry/sentry-ruby; no maintained amkisko sentry-ruby remote.
 
 ## Effects
 
-- Upstream on `master` (local merge of `upstream/master` at `45e36ca7`):
-  - Cron check-ins: `sentry-rails/lib/sentry/rails/good_job_cron.rb`, opt-in via `config.enabled_patches << :good_job_cron`, exclude via `config.rails.good_job_exclude_cron_jobs`, requires `good_job >= 4.0`.
-  - ActiveJob on GoodJob: shared backend harness + `spec/active_job/good_job_spec.rb` (errors, tracing, `messaging.system` => `good_job`).
-  - Parallel pattern already exists for Solid Queue: `:solid_queue_recurring`.
-- This gem still unique today (durable gaps vs official):
-  - `IGNORE_DEFAULT` for `GoodJob::ActiveJobExtensions::Concurrency::ConcurrencyExceededError` and `ThrottleExceededError` (official does not exclude them).
-  - Nested `good_job` error context fields `labels` and legacy `concurrency_key` (official puts queue / executions / latency on messaging and ActiveJob fields, not these).
-- This gem still useful as a bridge only:
-  - Boot-time cron via `MonitorCheckIns` from `config.good_job.cron` on published SDK versions that lack `:good_job_cron`.
-  - Declared `good_job` 3.x support (`>= 3.0`, `< 6.0`); official cron patch warns below 4.0.
-- Overlap / redundant surface once official ships:
-  - README features that are pure sentry-rails (exception capture, user context, trace propagation, retry reporting, producer spans when `record_producer_span` exists).
-  - Enqueue-span fallback in `ActiveJobExtensions` is skipped whenever sentry-rails registers `record_producer_span`.
-  - Cron path itself: official event-based check-ins supersede boot-time class patching.
-- Breakage risk against post-7.2.0 sentry-rails master: job-extension refactor (#3130 and related commits) removes `SentryReporter.sentry_context`. This gem's `alias_method :original_sentry_context, :sentry_context` will fail at setup against that API. Confirmed present on tag `7.2.0`, absent on current `sentry-rails/lib/sentry/rails/active_job.rb` on master.
-- Slug migration risk: this gem uses `underscore` + strip trailing `_job`; official uses `Sentry::Cron::Slug.from(cron_key)` (downcase, non-alnum to `-`, max length). Existing monitors may not match after switch.
-- Official skips automatic cron check-ins when the job class already includes `Sentry::Cron::MonitorCheckIns::Patch`, so a host that keeps this gem's class patch will keep this gem's check-in path for those jobs.
-- Rubygems: `sentry-ruby` / `sentry-rails` 7.3.0 published and includes #3200. This gem absorb work lands on branch `patch/absorb-sentry-ruby-7-3` (gate `sentry_context`, register `:good_job` ActiveJob extension, appraisal `~> 7.3.0`).
+- Upstream `master` (fetched 2026-12-17; tip includes `958867fc`):
+  - Cron: `:good_job_cron` (#3200), in published 7.3.0.
+  - ActiveJob + GoodJob adapter tests/tracing (#3199), in 7.3.0.
+  - IGNORE: `GOOD_JOB_IGNORE_DEFAULT` for concurrency/throttle exceeded (#3281, closes #3216). On master, not in 7.3.0.
+  - Metadata: `GoodJobExtension` attaches `labels` / `concurrency_key` under `contexts.active_job` when `data_collection.queues` is on (#3284, closes #3217). On master, not in 7.3.0.
+  - Slugs: monitor slug underscore format with mashed default (#2750, closes #3215). On master, not in 7.3.0.
+- Published Rubygems still latest `sentry-ruby` / `sentry-rails` 7.3.0; this gem latest 7.2.0.
+- `amkisko/sentry-ruby` (and related custom forks under amkisko) removed from hosting; local checkouts if any are no longer backed by an amkisko remote.
+- This gem vs official after master parity (not reasons to keep the gem):
+  - Context nest: this gem uses `contexts.good_job`; official uses `contexts.active_job` fields.
+  - Official metadata gated by `config.data_collection.queues`; concurrency_key only when concurrency config is present.
+  - Cron: this gem default-on boot-time `MonitorCheckIns` from `config.good_job.cron`; official opt-in event subscriber, good_job >= 4.0.
+  - This gem also lists ActiveJob ser/deser errors in its IGNORE list (separate from Good Job concurrency).
 
 ## Next
 
-- Finish/merge Step 0 absorb (`patch/absorb-sentry-ruby-7-3`); no deprecation in that release.
-- Then follow the plan: keep #2750 / #3215 separate; open IGNORE PR for #3216; context PR after signal on #3217; deprecate this gem only after migration guidance for hosts on official `:good_job_cron`.
-- If durable gaps are not upstreamed before deprecation ends, accept that retirement drops them.
-- After migration window: yank guidance to remove the gem; archive or mark the repo read-only.
+- Deprecation draft ready on branch `patch/deprecation-draft-official-good-job` (README + CHANGELOG Unreleased + `docs/changelogs/20261217154116_deprecation-draft-official-good-job.md`). Do not cut until Rubygems has #3281 and #3284.
+- When that sentry-rails version publishes: fill the version in README/CHANGELOG, bump gem VERSION, `make release`.
+- After a short migration window: stop new features, mark repo read-only or archive, yank guidance to remove the gem.
+- Optional: comment on #2594 that community gem is deprecated once the cut ships.
 
 ## Source
 
 - Plan: `docs/plans/20261117192715_upstream-unique-good-job-features.md`
-- Slug PR: https://github.com/getsentry/sentry-ruby/pull/2750
-- Upstream issues: https://github.com/getsentry/sentry-ruby/issues/3215 , https://github.com/getsentry/sentry-ruby/issues/3216 , https://github.com/getsentry/sentry-ruby/issues/3217
-- Upstream cron PR: https://github.com/getsentry/sentry-ruby/pull/3200
-- Upstream test infra PR: https://github.com/getsentry/sentry-ruby/pull/3199
-- Local upstream files: `sentry-rails/lib/sentry/rails/good_job_cron.rb`, `sentry-rails/spec/active_job/good_job_spec.rb`, `sentry-rails/spec/active_job/good_job_cron_spec.rb`
-- This gem: `lib/sentry-good_job.rb`, `lib/sentry/good_job/cron_helpers.rb`, `lib/sentry/good_job/active_job_extensions.rb`, `lib/sentry/good_job/context_helpers.rb`, `lib/sentry/good_job/configuration.rb`, `README.md`
-- Rubygems: https://rubygems.org/gems/sentry-good_job , https://rubygems.org/gems/sentry-rails
+- Slug PR (merged): https://github.com/getsentry/sentry-ruby/pull/2750
+- IGNORE PR (merged): https://github.com/getsentry/sentry-ruby/pull/3281
+- Metadata PR (merged): https://github.com/getsentry/sentry-ruby/pull/3284
+- Cron PR: https://github.com/getsentry/sentry-ruby/pull/3200
+- Issues closed: https://github.com/getsentry/sentry-ruby/issues/3215 , https://github.com/getsentry/sentry-ruby/issues/3216 , https://github.com/getsentry/sentry-ruby/issues/3217
+- Upstream files: `sentry-rails/lib/sentry/rails/good_job_cron.rb`, `sentry-rails/lib/sentry/rails/good_job_extension.rb`, `sentry-rails/lib/sentry/rails/configuration.rb` (`GOOD_JOB_IGNORE_DEFAULT`)

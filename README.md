@@ -16,6 +16,62 @@
 [![Gem](https://img.shields.io/gem/dt/sentry-good_job.svg)](https://rubygems.org/gems/sentry-good_job/)
 [![SemVer](https://api.dependabot.com/badges/compatibility_score?dependency-name=sentry-good_job&package-manager=bundler&version-scheme=semver)](https://dependabot.com/compatibility-score.html?dependency-name=sentry-good_job&package-manager=bundler&version-scheme=semver)
 
+## Deprecation
+
+This gem is deprecated. Prefer the official [sentry-ruby](https://github.com/getsentry/sentry-ruby) / `sentry-rails` Good Job support.
+
+Use official support when your app is on a `sentry-rails` release that includes:
+
+- Good Job cron check-ins (`:good_job_cron`, [PR #3200](https://github.com/getsentry/sentry-ruby/pull/3200); in 7.3.0+)
+- Concurrency / throttle IGNORE ([PR #3281](https://github.com/getsentry/sentry-ruby/pull/3281); on upstream `master`, not yet in 7.3.0)
+- Labels / concurrency key on ActiveJob error context ([PR #3284](https://github.com/getsentry/sentry-ruby/pull/3284); on upstream `master`, not yet in 7.3.0)
+
+Until that cut is on RubyGems, hosts already on this gem may keep it as a bridge. Do not enable this gem and official `:good_job_cron` in the same process without checking for double cron check-ins.
+
+### Migrate to official sentry-rails
+
+1. Upgrade `sentry-ruby` and `sentry-rails` to the release that includes #3281 and #3284 (fill the version here when published; at draft time latest published is 7.3.0 with cron only).
+2. Remove from the Gemfile:
+
+```ruby
+gem "sentry-good_job"
+```
+
+3. Remove this gem's enablement from `Sentry.init`:
+
+```ruby
+# remove
+config.enabled_patches << :good_job
+# remove
+config.good_job.enable_cron_monitors = true
+```
+
+4. Enable official cron monitoring (Good Job 4+):
+
+```ruby
+Sentry.init do |config|
+  config.enabled_patches << :good_job_cron
+  # optional
+  # config.rails.good_job_exclude_cron_jobs = [/skip_me/]
+end
+```
+
+Keep Good Job's own cron runner enabled (`config.good_job.enable_cron = true` or `good_job start --enable-cron`).
+
+5. Context and filters after remove:
+
+- Labels and concurrency identity move under `contexts.active_job` (not `contexts.good_job`). Official metadata follows `config.data_collection.queues`.
+- Concurrency / throttle exceeded errors are excluded by default in official `GOOD_JOB_IGNORE_DEFAULT`. Re-enable by deleting those class names from `config.excluded_exceptions` if needed.
+- ActiveJob errors, tracing, retries, and user/trace propagation stay on sentry-rails alone.
+
+6. Cron monitor slugs:
+
+- This gem derived slugs with underscore-style names and often stripped a trailing `_job`.
+- Official cron uses the Good Job cron key via `Sentry::Cron::Slug.from` (and related slug helpers). Existing monitors may need a new slug or an explicit `sentry_monitor_check_ins(slug: ...)`.
+- Do not leave both integrations enabled: if a job class already has `Sentry::Cron::MonitorCheckIns::Patch`, official `:good_job_cron` skips that class for automatic check-ins.
+
+---
+
 Good Job integration for the [Sentry](https://sentry.io) Ruby SDK. Requires `sentry-ruby`, `sentry-rails`, and `good_job`.
 
 ## Install
