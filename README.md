@@ -30,7 +30,7 @@ Until that cut is on RubyGems, hosts already on this gem may keep it as a bridge
 
 ### Migrate to official sentry-rails
 
-1. Upgrade `sentry-ruby` and `sentry-rails` to the release that includes #3281 and #3284 (fill the version here when published; at draft time latest published is 7.3.0 with cron only).
+1. Upgrade `sentry-ruby` and `sentry-rails` to a release that includes #3281 and #3284 (newer than 7.3.0; as of this gem 8.0.0, RubyGems still has 7.3.0 with cron only). For IGNORE and labels parity, wait for that cut or stay on this gem until then.
 2. Remove from the Gemfile:
 
 ```ruby

@@ -21,7 +21,7 @@
   - IGNORE: `GOOD_JOB_IGNORE_DEFAULT` for concurrency/throttle exceeded (#3281, closes #3216). On master, not in 7.3.0.
   - Metadata: `GoodJobExtension` attaches `labels` / `concurrency_key` under `contexts.active_job` when `data_collection.queues` is on (#3284, closes #3217). On master, not in 7.3.0.
   - Slugs: monitor slug underscore format with mashed default (#2750, closes #3215). On master, not in 7.3.0.
-- Published Rubygems still latest `sentry-ruby` / `sentry-rails` 7.3.0; this gem latest 7.2.0.
+- Published Rubygems still latest `sentry-ruby` / `sentry-rails` 7.3.0; this gem cut 8.0.0 as deprecation (bridge until #3281/#3284 publish).
 - `amkisko/sentry-ruby` (and related custom forks under amkisko) removed from hosting; local checkouts if any are no longer backed by an amkisko remote.
 - This gem vs official after master parity (not reasons to keep the gem):
   - Context nest: this gem uses `contexts.good_job`; official uses `contexts.active_job` fields.
@@ -31,10 +31,10 @@
 
 ## Next
 
-- Deprecation draft ready on branch `patch/deprecation-draft-official-good-job` (README + CHANGELOG Unreleased + `docs/changelogs/20261217154116_deprecation-draft-official-good-job.md`). Do not cut until Rubygems has #3281 and #3284.
-- When that sentry-rails version publishes: fill the version in README/CHANGELOG, bump gem VERSION, `make release`.
-- After a short migration window: stop new features, mark repo read-only or archive, yank guidance to remove the gem.
-- Optional: comment on #2594 that community gem is deprecated once the cut ships.
+- Merge `patch/deprecation-draft-official-good-job` and run `make release` for 8.0.0.
+- When sentry-rails publishes #3281 and #3284: put the exact version in README migrate step 1.
+- After a short migration window: stop new features, mark repo read-only or archive.
+- Optional: comment on #2594 that community gem is deprecated.
 
 ## Source
 

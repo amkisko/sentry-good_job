@@ -1,7 +1,7 @@
 PATH
   remote: ..
   specs:
-    sentry-good_job (7.2.0)
+    sentry-good_job (8.0.0)
       good_job (>= 3.0, < 6.0)
       sentry-ruby (>= 7.0, < 8.0)
 

@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 8.0.0 (2026-12-17)
 
 - Deprecate this gem in favor of official `sentry-rails` Good Job support
 - Document migration: remove `sentry-good_job`, enable `config.enabled_patches << :good_job_cron`, drop `config.good_job.enable_cron_monitors` and `:good_job`
 - Document context move from `contexts.good_job` to official `contexts.active_job` labels / concurrency key
 - Document dual-enable risk with official `:good_job_cron` and cron slug differences
-- Gate the deprecation cut on a published `sentry-rails` that includes getsentry/sentry-ruby#3281 and #3284 (post-7.3.0); fill the exact version when cutting
+- Keep this gem as a bridge until a published `sentry-rails` includes getsentry/sentry-ruby#3281 and #3284 (post-7.3.0); cron only is already in 7.3.0 via `:good_job_cron`
 
 ## 7.2.0 (2026-11-19)
 

@@ -114,7 +114,7 @@ Optional follow-up comment on #3200 or a new tracking issue: remaining gaps afte
 3. IGNORE - merged as #3281 (closes #3216).
 4. Context/metadata - merged as #3284 (closes #3217).
 5. Wait for Rubygems release that includes #3281 and #3284 (post-7.3.0). Cron #3200 already in 7.3.0.
-6. Deprecate `sentry-good_job` with migration notes (config, context key, slugs, dual-enable warning), then retire after the migration window. Draft README + CHANGELOG Unreleased on `patch/deprecation-draft-official-good-job`; cut only after step 5 publishes.
+6. Deprecate `sentry-good_job` 8.0.0 with migration notes (config, context key, slugs, dual-enable warning). Bridge until step 5 publishes; then retire after the migration window.
 
 ## Opened upstream issues
 
