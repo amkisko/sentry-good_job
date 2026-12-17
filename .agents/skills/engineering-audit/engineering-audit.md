@@ -1,8 +1,12 @@
 # Engineering audit (pipeline + evidence)
 
-Use when asked for an engineering audit, systems review, hot-path analysis, Big-O review, pipeline-style inspection, resource and budget review, trace and identification review, or a product-health pass (presentation, privacy, performance, observability, security, contracts, learned systems).
+Use when asked for an engineering audit, systems review, hot-path analysis, Big-O review, pipeline-style inspection, resource and budget review, trace and identification review, or a product-health pass (presentation, application reliability, privacy, performance, observability, security, contracts, learned systems).
 
-When the system talks to external services, devices, operators, or physical actuators, also run boundary and control mode below. For every tree that can execute, also run resource and budget mode and trace and identification mode. Skip those two only when the tree never becomes executed bytes, and state that reason.
+## Scope
+
+For a focused application-reliability request, scope the audit to the named flow and interruption. Use the stage checks and modes needed to establish the outcome. Apply boundary and control checks at the interrupted interface when applicable. Check resource budgets or trace and identification when the request, recovery contract, or evidence calls for them. Record the scope so the report describes the flow actually reviewed.
+
+For all other engineering audits, run boundary and control mode when the system talks to external services, devices, operators, or physical actuators. Run resource and budget mode and trace and identification mode for each executable tree. Record when a mode's prerequisite is absent.
 
 Optional modes below skip when the product has no matching surface. Skip and state the reason. Do not name frameworks, catalogues, or vendor tools in findings unless the audience is engineering and the tree already depends on them.
 
@@ -49,7 +53,7 @@ Lag of third-party packages (libyears or equivalent) lives in `dependency-audit`
 
 ## Test quality
 
-Missing coverage is not futile coverage. Also treat as findings: flaky or slow tests that erode trust; missing negative permission tests, including two-principal object access; missing extra-field persist tests; client-only validation; missing failure, empty, and retry states; helpers that bypass real policy so production risk is hidden.
+Missing coverage is not futile coverage. Also treat as findings: flaky or slow tests that erode trust; missing negative permission tests, including two-principal object access and two-principal asset or bootstrap diffs; missing extra-field persist tests; client-only validation; DOM-hide checks without an asset or bootstrap diff; missing failure, empty, and retry states; helpers that bypass real policy so production risk is hidden.
 
 ## Pipeline stage checks
 
@@ -119,17 +123,18 @@ Related: `io-simulation` injects those interface faults in a plant; `finite-stat
 
 ## Resource and budget mode
 
-Run this mode for every audited tree that can execute. Skip only when the tree never becomes executed bytes, and state that reason. Keep the same finding fields. Procedure in `resource-and-budget.md` in this skill directory.
+Apply the scope rules above. Keep the same finding fields. Read `resource-and-budget.md`.
 
 ## Trace and identification mode
 
-Run this mode for every audited tree that can execute. Skip only when the tree never becomes executed bytes, and state that reason. Keep the same finding fields. Procedure in `trace-and-identification.md` in this skill directory. Quantity of traces stays in resource and budget; this mode asks who those emissions identify.
+Apply the scope rules above. Keep the same finding fields. Read `trace-and-identification.md` to identify who the emissions describe. Evaluate trace volume in resource and budget mode.
 
 ## Optional product modes
 
 Skip any mode that does not apply and state that reason. Procedure in the named file in this skill directory. Keep the same finding fields unless that file adds optional extras.
 
 - Product surface (`product-surface.md`): run when person-facing presentation; skip for library or service with no presentation
+- Application reliability (`application-reliability.md`): run when an in-scope flow has to recover after a connectivity, dependency, or lifecycle interruption
 - Privacy and data-flow (`privacy.md`): run when collects, stores, sends, or logs data about a person; skip when never holds that data
 - Performance (`performance.md`): run when serving latency, payload size, or perceived delay in scope; skip for specification or data file only
 - Observability (`observability.md`): run when service, worker, or long-lived process; skip for library with no runtime of its own
@@ -147,6 +152,7 @@ CVE reachability and package lag: `dependency-audit`. Place after refusal: bound
 - Location: file, symbol, endpoint, queue, job, query, worker, or subsystem
 - Why it matters: short, concrete
 - Evidence kind: observed, inference, or artifact-missing
+- Evidence: source trace, observed result, or the missing artifact and confirming check
 - Security verdict: confirmed, needs_validation, or rejected; omit outside security mode
 - Likelihood and impact: separate ratings in security mode; severity never exceeds demonstrated impact
 - Smallest credible fix: minimal change that addresses the issue
@@ -156,9 +162,36 @@ Label every claim not proven by code, tests, logs, traces, or query plans as inf
 
 Security findings also follow `security.md`: lower-trust principal and starting capability; input or action; intended control and crossed boundary; affected principal or resource; entry-to-sink source trace; conditions; observed minimum result for confirmed findings; smallest fix at the last trusted decision; stable fingerprint.
 
+## Finding pass
+
+1. Name the revision, scoped stages and modes, and checks available. As each pass closes, record covered areas, findings, and gaps. Record a finding as soon as the evidence supports its disposition. Add a regression check as a remediation hint when known.
+2. Try bounded validation where it can change a finding's ranking or disposition. Update existing findings when evidence changes. Lead with replicated findings and keep high- or critical-impact hypotheses visible as inference or `needs_validation`, with the blocker and exact confirming check.
+3. Continue until each scoped area is reviewed, skipped with a reason, or recorded as blocked. Report the ranked findings, coverage, and gaps. Audit passes leave the product untouched.
+
+## Remediation after audit
+
+Start remediation when the person explicitly requests fixes. A single request can authorize both the audit and remediation.
+
+1. For the next ranked, authorized finding, add or update an executable check that fails for the claimed cause before changing behavior. Use a spec, integration check, or named measurement with its budget and fixture. For missing coverage, use the new check to reproduce the reported gap. For security, prefer policy-refusal or minimum observable assertions.
+2. Fix after the check fails for the claimed cause. When replication fails or is blocked, update the finding with the commands and evidence, then continue with independent findings. Keep the affected finding open for validation unless the evidence rejects it.
+3. Rerun the same check, then check affected stages and callers. Record exact commands and observed results. Reopen or rerank findings when the checks expose a remaining failure or a regression.
+4. Finish when the authorized findings have passing checks or a documented disposition, and report any remaining failure, blocker, or coverage gap.
+
+For prose-only changes, use `writing-prose` to verify the text against its source and related instructions. A prose or formatting check cannot verify a claim about executable behavior.
+
 ## Ranking
 
-Order work by danger, certainty, impact, and fix cost. Present the smallest real fix first.
+Order work by danger, then certainty (replicated over theory), then impact, then fix cost. Present the smallest real fix first.
+
+## Efficiency priorities
+
+After correctness, security, and required tests, rank efficiency work in this order:
+
+1. hot-path performance against a named budget (measure before claiming faster);
+2. resource use at the lowest numbers that still meet the requirement;
+3. less code when it does not worsen (1) or (2).
+
+Unmeasured faster, cheaper, or smaller claims stay inference. The always-on authoring fragment is `efficiency-priorities`. `minimal-implementation` owns smallest correct change under this order. Ship-path size ceilings stay in `delivery-budgets`. Load ladders stay in `pressure-benchmarking`.
 
 ## Subsystem and hot-path mode
 
@@ -176,15 +209,12 @@ Stylistic trivia unless it harms correctness, operability, maintainability, or a
 ## Checklist before finishing
 
 - findings mapped to pipeline stages where relevant;
-- boundary mode run when external services, devices, operators, or actuators exist, or explicitly skipped with reason;
-- resource mode run for an executable tree, or skipped with reason when the tree never executes;
-- trace and identification mode run for an executable tree, or skipped with reason when the tree never executes;
-- each optional product mode run or skipped with reason;
+- boundary and control, resource and budget, trace and identification, and optional modes accounted for under the scope rules above;
 - indicators categorizable, measurable, and representable; unmeasured claims name the next check;
 - cheaper, smaller, or greener claims labeled with the bench or marked inference; mixed compressed versus uncompressed numbers called out; energy or a stated proxy named;
 - identity claims labeled with the bench (HAR, disk, logs, SDK init) or marked inference;
 - missing versus futile coverage separated;
 - each non-security finding and each confirmed security finding has severity; every finding has confidence, location, kind, and smallest fix or exact validation plan;
 - inferences label the confirming check;
-- ranked by danger, certainty, impact, fix cost;
+- ranked by danger, certainty (replicated over theory), impact, fix cost; high-potential unreplicated theories kept visible as inference or `needs_validation`;
 - purpose and ownership claims grounded in tree plus search evidence.

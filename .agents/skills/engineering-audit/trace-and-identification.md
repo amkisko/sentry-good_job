@@ -1,6 +1,6 @@
 # Trace and identification mode
 
-Run this mode for every audited tree that can execute. Skip only when the tree never becomes executed bytes, and state that reason. Local disk, logs, and SDK init are in even when there is no network. Keep the same finding fields as the rest of the skill.
+Apply the scope rules in `engineering-audit.md`. Examine local disk, logs, and SDK initialization even when the flow uses no network. Keep the same finding fields as the rest of the skill.
 
 ## Quantity versus identification
 
